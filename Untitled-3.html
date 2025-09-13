@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Assistant AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chatbot-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 800px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .quick-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 18px;
+            max-width: 70%;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            border: 1px solid #e9ecef;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 15px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4facfe;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            padding: 15px 20px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border-left: 4px solid #4facfe;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+
+        .info-card h4 {
+            color: #4facfe;
+            margin-bottom: 8px;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: scale(0.8); opacity: 0.5; }
+            30% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .suggestion-chip {
+            background: #e9ecef;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion-chip:hover {
+            background: #4facfe;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 768px) {
+            .chatbot-container {
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+            
+            .quick-actions {
+                gap: 5px;
+            }
+            
+            .quick-btn {
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chatbot-container">
+        <div class="chat-header">
+            <h1>🎓 Campus Assistant AI</h1>
+            <p>Your intelligent guide to campus life</p>
+            <div class="quick-actions">
+                <button class="quick-btn" onclick="askQuestion('What are today\\'s dining hours?')">🍽️ Dining</button>
+                <button class="quick-btn" onclick="askQuestion('Show me library services')">📚 Library</button>
+                <button class="quick-btn" onclick="askQuestion('Campus map and facilities')">🏢 Facilities</button>
+                <button class="quick-btn" onclick="askQuestion('Class schedules')">📅 Schedules</button>
+                <button class="quick-btn" onclick="askQuestion('Administrative procedures')">📋 Admin</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <p>Hello! I'm your Campus Assistant AI. I can help you with:</p>
+                    <div class="info-card">
+                        <h4>Available Services</h4>
+                        <ul>
+                            <li>📅 Class schedules and academic calendar</li>
+                            <li>🏢 Campus facilities and locations</li>
+                            <li>🍽️ Dining services and meal plans</li>
+                            <li>📚 Library hours and resources</li>
+                            <li>📋 Administrative procedures</li>
+                            <li>🚌 Transportation and parking</li>
+                            <li>🏠 Housing information</li>
+                            <li>💰 Financial services</li>
+                        </ul>
+                    </div>
+                    <p>What would you like to know about campus?</p>
+                    <div class="suggestions">
+                        <button class="suggestion-chip" onclick="askQuestion('What time does the library close today?')">Library hours</button>
+                        <button class="suggestion-chip" onclick="askQuestion('Where can I get my student ID?')">Student ID</button>
+                        <button class="suggestion-chip" onclick="askQuestion('Campus WiFi setup')">WiFi help</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div style="display: flex; gap: 5px; align-items: center;">
+                        <span>Thinking</span>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input">
+            <input type="text" class="input-field" id="messageInput" placeholder="Ask me anything about campus..." maxlength="500">
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // Campus Knowledge Base
+        const campusKnowledgeBase = {
+            // Schedules
+            schedules: {
+                keywords: ['schedule', 'class', 'time', 'semester', 'academic calendar', 'finals', 'registration', 'add/drop'],
+                responses: {
+                    'class schedule': 'Class schedules are available through the Student Portal. Fall semester runs Aug 28 - Dec 15, Spring semester Jan 15 - May 10. Registration opens 2 weeks before each semester.',
+                    'finals': 'Final exams: Fall semester Dec 11-15, Spring semester May 6-10. Check your course syllabus for specific exam times and locations.',
+                    'academic calendar': 'Key dates: Fall registration Aug 14-27, Spring registration Jan 1-14. Holiday breaks: Thanksgiving Nov 23-26, Winter Dec 16-Jan 14, Spring Break Mar 11-18.',
+                    'add/drop': 'Add/drop period: First 2 weeks of semester. Late registration requires advisor approval and incurs fees. Withdrawal deadline is 8 weeks into semester.'
+                }
+            },
+
+            // Facilities
+            facilities: {
+                keywords: ['facilities', 'building', 'location', 'map', 'gym', 'student center', 'parking', 'rooms'],
+                responses: {
+                    'campus map': 'Interactive campus map available at map.university.edu. Main buildings: Student Center (SC), Library (LIB), Academic Hall (AH), Science Building (SB), Gym (GYM).',
+                    'student center': 'Student Center hours: Mon-Thu 7AM-11PM, Fri 7AM-9PM, Sat 9AM-9PM, Sun 11AM-11PM. Contains dining, bookstore, meeting rooms, and student services.',
+                    'gym': 'Fitness Center hours: Mon-Fri 5AM-11PM, Weekends 7AM-10PM. Facilities include cardio equipment, weight room, pool, basketball courts, and group fitness classes.',
+                    'parking': 'Student parking available in lots A-F. Permit required ($150/semester). Visitor parking in lot G ($3/hour). Shuttle service runs every 15 minutes between remote lots.',
+                    'classrooms': 'Room reservations through Facilities Management (facilities@university.edu). Study rooms in library available for 4-hour blocks. Group study rooms in Student Center.'
+                }
+            },
+
+            // Dining
+            dining: {
+                keywords: ['dining', 'food', 'meal', 'cafeteria', 'restaurant', 'hours', 'menu'],
+                responses: {
+                    'dining hours': 'Main Dining Hall: Breakfast 7-10AM, Lunch 11AM-2PM, Dinner 5-8PM. Campus Café: Mon-Fri 7AM-7PM. Pizza Place: Sun-Thu 4PM-12AM, Fri-Sat 4PM-2AM.',
+                    'meal plans': 'Meal plan options: Unlimited ($2,100/semester), 14 meals/week ($1,800), 10 meals/week ($1,400). All plans include $200 dining dollars for café purchases.',
+                    'menu': 'Daily menus posted on dining.university.edu. Special diets accommodated: vegetarian, vegan, gluten-free, halal. Contact dining services for allergy concerns.',
+                    'locations': 'Dining locations: Main Dining Hall (Student Center), Campus Café (Library), Pizza Place (Residence Hall), Coffee Cart (Academic Hall lobby).'
+                }
+            },
+
+            // Library
+            library: {
+                keywords: ['library', 'books', 'study', 'research', 'hours', 'resources', 'computer'],
+                responses: {
+                    'library hours': 'Library hours: Mon-Thu 7AM-12AM, Fri 7AM-8PM, Sat 10AM-8PM, Sun 12PM-12AM. 24/7 access for graduate students with card access.',
+                    'services': 'Library services: Book checkout (21 days), interlibrary loans, research assistance, printing ($0.10/page), scanning (free), study room reservations.',
+                    'resources': 'Online resources: 50+ databases, e-books, academic journals. Research help available at Reference Desk or book appointment with librarian.',
+                    'study spaces': 'Study areas: Quiet floor (3rd), group study (2nd), collaborative spaces (1st). 20 private study rooms available for reservation up to 4 hours.',
+                    'computers': '50 public computers available. Print from personal devices via campus wireless. Tech support available Mon-Fri 8AM-5PM.'
+                }
+            },
+
+            // Administrative
+            admin: {
+                keywords: ['admin', 'registration', 'transcript', 'financial aid', 'student id', 'advisor', 'office'],
+                responses: {
+                    'student id': 'Student ID cards issued at Student Services (Student Center, Room 100). Bring photo ID and student number. Hours: Mon-Fri 8AM-5PM. Replacement fee: $25.',
+                    'transcripts': 'Official transcripts: Order through Student Portal or Registrar\\'s Office. Unofficial transcripts free online. Processing time: 3-5 business days. Fee: $10/copy.',
+                    'financial aid': 'Financial Aid Office: Student Center Room 200. Hours: Mon-Fri 8AM-5PM. FAFSA deadline: March 15. Contact: finaid@university.edu or (555) 123-4567.',
+                    'registration': 'Course registration through Student Portal. Priority by class level: Seniors, Juniors, Sophomores, Freshmen. Academic advisors required for first-year students.',
+                    'advisor': 'Academic advisors assigned by major. Find yours in Student Portal under Academic Planning. Appointments recommended before registration periods.',
+                    'offices': 'Key offices: Registrar (SC 150), Financial Aid (SC 200), Student Services (SC 100), IT Help Desk (Library 120), Career Services (SC 300).'
+                }
+            },
+
+            // General campus info
+            general: {
+                keywords: ['wifi', 'password', 'help', 'contact', 'emergency', 'hours', 'phone'],
+                responses: {
+                    'wifi': 'Campus WiFi: Network "CampusWiFi" - login with student credentials. Guest network "CampusGuest" available. IT Help Desk for connection issues.',
+                    'emergency': 'Campus Safety: (555) 911-HELP. Emergency phones located throughout campus (blue light towers). Safety escorts available 6PM-6AM.',
+                    'contact': 'Main number: (555) 123-4000. Student Services: (555) 123-4001. IT Help: (555) 123-4002. Campus Safety: (555) 123-4911.',
+                    'hours': 'Campus hours: Buildings open 6AM-11PM weekdays, 8AM-10PM weekends. Residence halls 24/7 access with key card.'
+                }
+            }
+        };
+
+        // Chat functionality
+        let messageHistory = [];
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+            
+            showTypingIndicator();
+            
+            setTimeout(() => {
+                const response = generateResponse(message);
+                hideTypingIndicator();
+                addMessage(response.text, 'bot', response.suggestions);
+                messageHistory.push({user: message, bot: response.text});
+            }, 1000 + Math.random() * 1000);
+        }
+
+        function addMessage(text, sender, suggestions = []) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = sender === 'bot' ? '🤖' : '👤';
+            
+            let suggestionsHtml = '';
+            if (suggestions && suggestions.length > 0) {
+                suggestionsHtml = '<div class="suggestions">';
+                suggestions.forEach(suggestion => {
+                    suggestionsHtml += `<button class="suggestion-chip" onclick="askQuestion('${suggestion}')">${suggestion}</button>`;
+                });
+                suggestionsHtml += '</div>';
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <p>${text}</p>
+                    ${suggestionsHtml}
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function generateResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            let bestMatch = null;
+            let bestScore = 0;
+            let matchedCategory = null;
+
+            // Search through all categories
+            for (const [category, data] of Object.entries(campusKnowledgeBase)) {
+                // Check keyword matches
+                for (const keyword of data.keywords) {
+                    if (lowerMessage.includes(keyword)) {
+                        bestScore += 1;
+                        matchedCategory = category;
+                    }
+                }
+
+                // Check specific response matches
+                for (const [key, response] of Object.entries(data.responses)) {
+                    if (lowerMessage.includes(key) || key.split(' ').some(word => lowerMessage.includes(word))) {
+                        if (!bestMatch || bestScore < 3) {
+                            bestMatch = response;
+                            bestScore = 3;
+                            matchedCategory = category;
+                        }
+                    }
+                }
+            }
+
+            // Generate suggestions based on category
+            let suggestions = [];
+            if (matchedCategory) {
+                const categoryData = campusKnowledgeBase[matchedCategory];
+                const responseKeys = Object.keys(categoryData.responses);
+                suggestions = responseKeys.slice(0, 3);
+            }
+
+            if (bestMatch) {
+                return { text: bestMatch, suggestions };
+            }
+
+            // Default responses for common patterns
+            if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+                return { 
+                    text: "Hello! I'm here to help you with campus information. What would you like to know about?",
+                    suggestions: ['Library hours', 'Dining options', 'Campus map']
+                };
+            }
+
+            if (lowerMessage.includes('thank')) {
+                return { 
+                    text: "You're welcome! Is there anything else you'd like to know about campus?",
+                    suggestions: ['More questions', 'Contact information', 'Campus services']
+                };
+            }
+
+            // Default fallback
+            return {
+                text: "I'd be happy to help! I can provide information about class schedules, campus facilities, dining services, library resources, and administrative procedures. Could you be more specific about what you're looking for?",
+                suggestions: ['Show me library hours', 'Where is the student center?', 'How do I register for classes?']
+            };
+        }
+
+        function askQuestion(question) {
+            document.getElementById('messageInput').value = question;
+            sendMessage();
+        }
+
+        // Event listeners
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        document.getElementById('messageInput').addEventListener('input', function(e) {
+            const btn = document.getElementById('sendBtn');
+            btn.disabled = e.target.value.trim() === '';
+        });
+
+        // Initialize
+        document.getElementById('sendBtn').disabled = true;
+    </script>
+</body>
+</html>S
